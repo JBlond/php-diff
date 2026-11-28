@@ -42,6 +42,11 @@ class Diff implements ConstantsInterface
     private $version2;
 
     /**
+     * @var array<bool|null> Whether each string input ends with a line break; null for array input.
+     */
+    private $lineEndings;
+
+    /**
      * @var array   Contains generated op-codes which represent the differences between version1 and version2.
      */
     private $groupedCodes;
@@ -103,6 +108,10 @@ class Diff implements ConstantsInterface
      */
     public function __construct($version1, $version2, array $options = [])
     {
+        $this->lineEndings = [
+            is_string($version1) ? (bool)preg_match('/(?:\r\n|\r|\n)$/', $version1) : null,
+            is_string($version2) ? (bool)preg_match('/(?:\r\n|\r|\n)$/', $version2) : null,
+        ];
         //Convert "old" and "new" into an array of lines when they are strings.
         $this->version1 = $this->getArgumentType($version1) ? preg_split("/\r\n|\n|\r/", $version1) : $version1;
         $this->version2 = $this->getArgumentType($version2) ? preg_split("/\r\n|\n|\r/", $version2) : $version2;
@@ -171,6 +180,41 @@ class Diff implements ConstantsInterface
     public function getVersion2(): array
     {
         return $this->version2;
+    }
+
+    /**
+     * Return physical lines and grouped op-codes for unified patch output.
+     *
+     * Array inputs do not carry end-of-file information and are treated as complete lines.
+     *
+     * @return array
+     */
+    public function getUnifiedData(): array
+    {
+        $versions = [$this->version1, $this->version2];
+        $comparison = [];
+        foreach ($versions as $index => &$lines) {
+            if ($this->lineEndings[$index] !== null) {
+                if ($lines === ['']) {
+                    $lines = [];
+                } elseif ($this->lineEndings[$index]) {
+                    array_pop($lines);
+                }
+            }
+            $comparison[$index] = $lines;
+            if ($this->lineEndings[$index] === false && $lines !== []) {
+                // Distinguish an unterminated final line from the same line with a terminator.
+                $last = count($lines) - 1;
+                $comparison[$index][$last] .= "\n";
+            }
+        }
+        unset($lines);
+
+        if ($comparison[0] === [] && $comparison[1] === []) {
+            return [$versions, $this->lineEndings, []];
+        }
+        $matcher = new SequenceMatcher($comparison[0], $comparison[1], $this->options);
+        return [$versions, $this->lineEndings, $matcher->getGroupedOpCodes()];
     }
 
     /**

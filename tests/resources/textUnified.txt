@@ -28,7 +28,7 @@
          </p>
  
          <p>Just some lines to demonstrate the collapsing of a block of lines which are the same in both versions.</p>
-@@ -25,9 +25,9 @@
+@@ -25,8 +25,8 @@
          <p>Just some lines to demonstrate the collapsing of a block of lines which are the same in both versions.</p>
          <p>Just some lines to demonstrate the collapsing of a block of lines which are the same in both versions.</p>
          <p>Just some lines to demonstrate the collapsing of a block of lines which are the same in both versions.</p>
@@ -39,4 +39,3 @@
 +        <h2>This line also has inline differences between both versions!</h2>
      </body>
  </html>
- 

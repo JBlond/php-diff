@@ -143,4 +143,15 @@ class FileTest extends TestCase
         $file = new File();
         $file->setFile('foo.txt');
     }
+
+    public function testNewlineMustBeAtTheEnd(): void
+    {
+        $file = new File();
+        $file->setFile(["first\nlast"]);
+        $this->assertFalse($file->hasNewLineAtTheEnd());
+        $this->assertSame('\ No newline at end of file', $file->getEOLType());
+        $file->setFile([]);
+        $this->assertFalse($file->hasNewLineAtTheEnd());
+        $this->assertSame('\ No newline at end of file', $file->getEOLType());
+    }
 }

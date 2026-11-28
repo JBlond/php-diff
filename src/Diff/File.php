@@ -10,7 +10,7 @@ use InvalidArgumentException;
 class File
 {
     /** @var array $file */
-    protected $file;
+    protected $file = [];
 
 
     /**
@@ -49,7 +49,8 @@ class File
      */
     public function hasNewLineAtTheEnd(): bool
     {
-        return (bool)preg_match('(\r\n|\r|\n)', $this->getLastLine());
+        $lastLine = $this->getLastLine();
+        return is_string($lastLine) && (bool)preg_match('/(?:\r\n|\r|\n)$/', $lastLine);
     }
 
     /**
@@ -58,7 +59,11 @@ class File
      */
     public function getEOLType(): string
     {
-        preg_match('(\r\n|\r|\n)', $this->getLastLine(), $matches);
+        $lastLine = $this->getLastLine();
+        $matches = [];
+        if (is_string($lastLine)) {
+            preg_match('/(?:\r\n|\r|\n)$/', $lastLine, $matches);
+        }
         switch ($matches[0] ?? '') {
             case "\n":
                 return 'EOL type is Unix (LF)';
