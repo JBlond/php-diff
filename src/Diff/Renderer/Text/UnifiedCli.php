@@ -21,28 +21,48 @@ class UnifiedCli extends Unified
     /** @var CliColors */
     private $colors;
 
+    /**
+     * @param array $options
+     */
     public function __construct(array $options = [])
     {
         parent::__construct($options);
         $this->colors = new CliColors();
     }
 
+    /**
+     * @return string
+     */
     public function render(): string
     {
         return parent::render() ?: '';
     }
 
+    /**
+     * @param string $header
+     * @return string
+     */
     protected function formatHeader(string $header): string
     {
         return $this->colorizeString($header, 'purple');
     }
 
+    /**
+     * @param string $block
+     * @param string $prefix
+     * @return string
+     */
     protected function formatBlock(string $block, string $prefix): string
     {
         $colors = [' ' => 'grey', '-' => 'light_red', '+' => 'light_green'];
         return $this->colorizeString($block, $colors[$prefix]);
     }
 
+    /**
+     * @param string $string
+     * @param string $color
+     * @return string
+     */
     private function colorizeString(string $string, string $color): string
     {
         if ($this->options['cliColor']) {
