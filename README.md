@@ -84,6 +84,11 @@ echo $diff->isIdentical() ? 'No differences found.' : '<pre>' . htmlspecialchars
 
 ```
 
+For patch output, pass the original file contents as strings to the text `Unified` renderer.
+It reports a missing final newline in changed or context lines. Line endings are normalized to LF,
+so preserving CRLF files when applying a patch requires additional handling. Array inputs have no
+end-of-file metadata and are treated as complete lines. Add file headers before passing the output to `patch`.
+
 ### Example Output
 
 File `example.php` contains a quick demo and can be found in the `example/`

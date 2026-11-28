@@ -33,7 +33,7 @@ class Unified extends MainRendererAbstract
     public function render()
     {
         $diff    = false;
-        $opCodes = $this->diff->getGroupedOpCodes();
+        [$versions, $lineEndings, $opCodes] = $this->diff->getUnifiedData();
         foreach ($opCodes as $key => $group) {
             if ($key % 2) {
                 // Skip lines which are Out Of Context.
@@ -45,39 +45,51 @@ class Unified extends MainRendererAbstract
             $jGroup1       = $group[0][3];
             $jGroup2       = $group[$lastItem][4];
 
-            if ($iGroup1 == 0 && $iGroup2 == 0) {
-                $iGroup1 = -1;
-                $iGroup2 = -1;
-            }
-
-            $diff .= '@@ -' . ($iGroup1 + 1) . ',' . ($iGroup2 - $iGroup1) . ' +' . ($jGroup1 + 1)
-                . ',' . ($jGroup2 - $jGroup1) . " @@\n";
+            $oldCount = $iGroup2 - $iGroup1;
+            $newCount = $jGroup2 - $jGroup1;
+            $header = '@@ -' . ($oldCount ? $iGroup1 + 1 : $iGroup1) . ',' . $oldCount
+                . ' +' . ($newCount ? $jGroup1 + 1 : $jGroup1) . ',' . $newCount . " @@\n";
+            $diff .= $this->formatHeader($header);
             foreach ($group as [$tag, $iGroup1, $iGroup2, $jGroup1, $jGroup2]) {
                 if ($tag == 'equal') {
-                    $diff .= ' ' .
-                        implode(
-                            "\n ",
-                            $this->diff->getArrayRange($this->diff->getVersion1(), $iGroup1, $iGroup2)
-                        ) . "\n";
+                    $diff .= $this->formatLines($versions[0], $iGroup1, $iGroup2, ' ', $lineEndings[0]);
                     continue;
                 }
                 if ($tag == 'replace' || $tag == 'delete') {
-                    $diff .= '-' .
-                        implode(
-                            "\n-",
-                            $this->diff->getArrayRange($this->diff->getVersion1(), $iGroup1, $iGroup2)
-                        ) . "\n";
+                    $diff .= $this->formatLines($versions[0], $iGroup1, $iGroup2, '-', $lineEndings[0]);
                 }
                 if ($tag == 'replace' || $tag == 'insert') {
-                    $diff .= '+' .
-                        implode(
-                            "\n+",
-                            $this->diff->getArrayRange($this->diff->getVersion2(), $jGroup1, $jGroup2)
-                        ) . "\n";
+                    $diff .= $this->formatLines($versions[1], $jGroup1, $jGroup2, '+', $lineEndings[1]);
                 }
             }
         }
 
         return $diff;
+    }
+
+    protected function formatHeader(string $header): string
+    {
+        return $header;
+    }
+
+    protected function formatBlock(string $block, string $prefix): string
+    {
+        return $block;
+    }
+
+    private function formatLines(array $lines, int $start, int $end, string $prefix, ?bool $ending): string
+    {
+        $block = '';
+        for ($i = $start; $i < $end && $i < count($lines); $i++) {
+            $block .= $prefix . $lines[$i] . "\n";
+        }
+        if ($block === '') {
+            return '';
+        }
+        $output = $this->formatBlock($block, $prefix);
+        if ($ending === false && $end === count($lines)) {
+            $output .= "\\ No newline at end of file\n";
+        }
+        return $output;
     }
 }
